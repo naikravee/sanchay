@@ -1,405 +1,583 @@
-# Sanchay — Database Schema
+# Database Schema
 
-## 1. Purpose
+## Overview
 
-This document defines the database schema for **Sanchay**, a personal expense and income tracking application.
+Sanchay V1 uses **SQLite** as the local database.
 
-It documents the tables, fields, relationships, constraints, and data ownership represented in the database schema diagram.
 
-The current schema consists of four primary tables:
+The database is designed around a user-centric financial tracking model:
 
-* `users`
-* `categories`
-* `expenses`
-* `monthly_incomes`
-
----
-
-## 2. Database Overview
-
-The database follows a user-centric structure where financial records are associated with an application user.
-
-```text
-users
- ├── monthly_incomes
- ├── expenses
- │    └── categories
- └── categories
-```
-
-### High-level relationships
-
-* A user can have multiple monthly income records.
-* A user can create/own multiple categories.
-* A user can have multiple expense records.
-* Each expense belongs to a category.
-* Categories can be either system-defined or user-created.
-* System categories have no associated `created_by` user.
-* User-created categories are associated with the user who created them.
+- A user can create and manage categories.
+- A user can optionally record one total income amount per month.
+- A user can record expenses.
+- Each expense belongs to a category.
+- Categories can be either system-defined or user-created.
+- Soft deletion is supported for categories and expenses.
+- Monetary values are stored as INTEGER in paise to avoid floating-point precision issues.
+- Sanchay V1 supports Indian Rupees (INR) only.
+- All dates and timestamps are stored as TEXT using the formats defined in this document.
 
 ---
 
-## 3. Tables
-
-### 3.1 `users`
-
-Stores the core application user information.
-
-#### Table Structure
-
-| Column       | Type      | Constraints | Description                         |
-| ------------ | --------- | ----------- | ----------------------------------- |
-| `user_id`    | Integer   | Primary Key | Unique identifier for the user      |
-| `username`   | Varchar   | Unique      | Unique username                     |
-| `created_at` | Timestamp | Not Null    | Timestamp when the user was created |
-
-#### Responsibilities
-
-The `users` table acts as the parent entity for user-owned financial data.
-
-A user can:
-
-* Have multiple monthly income records
-* Own/create multiple categories
-* Record multiple expenses
-
----
-
-### 3.2 `categories`
-
-Stores expense categories used to classify expenses.
-
-Categories can be either system-defined or user-created.
-
-#### Table Structure
-
-| Column        | Type      | Constraints                     | Description                                                  |
-| ------------- | --------- | ------------------------------- | ------------------------------------------------------------ |
-| `category_id` | Integer   | Primary Key                     | Unique identifier for the category                           |
-| `name`        | Varchar   | Unique within application scope | Category name                                                |
-| `description` | Varchar   | Nullable                        | Optional description of the category                         |
-| `is_system`   | Boolean   | Not Null                        | Indicates whether the category is a built-in system category |
-| `created_by`  | Integer   | Nullable, Foreign Key           | User who created the category; `NULL` for system categories  |
-| `created_at`  | Timestamp | Not Null                        | Timestamp when the category was created                      |
-| `updated_at`  | Timestamp | Not Null                        | Timestamp when the category was last updated                 |
-| `deleted_at`  | Timestamp | Nullable                        | Timestamp for soft deletion; `NULL` when active              |
-
-#### Category Types
-
-**System category**
+## Entity Relationship Diagram
 
 ```text
-is_system = true
-created_by = NULL
-```
-
-System categories are predefined by the application and are not associated with an individual user.
-
-**User-created category**
-
-```text
-is_system = false
-created_by = <user_id>
-```
-
-User-created categories are associated with the user who created them.
-
-#### Soft Deletion
-
-The `deleted_at` field supports soft deletion.
-
-```text
-deleted_at = NULL
-    → Active category
-
-deleted_at = timestamp
-    → Soft-deleted category
+┌──────────────────────┐
+│ USERS                │
+├──────────────────────┤
+│ user_id PK     TEXT  │
+│ username       TEXT  │
+│ created_at     TS    │
+└──────────┬───────────┘
+           │
+     ┌─────┴───────────────┐
+     │                     │
+     ▼                     ▼
+┌─────────────────┐   ┌────────────────────┐
+│ CATEGORIES      │   │ MONTHLY_INCOMES    │
+├─────────────────┤   ├────────────────────┤
+│ category_id PK  │   │ income_id PK TEXT  │
+│ name            │   │ user_id FK         │
+│ description     │   │ income_month TEXT  │
+│ is_system       │   │ amount INTEGER     │
+│ created_by FK   │   │ source             │
+│ created_at      │   │ note               │
+│ updated_at      │   │ created_at         │
+│ deleted_at      │   │ updated_at         │
+└────────┬────────┘   └────────────────────┘
+         │
+         ▼
+┌─────────────────────────┐
+│ EXPENSES                │
+├─────────────────────────┤
+│ expense_id PK TEXT      │
+│ user_id FK              │
+│ category_id FK          │
+│ expense_date TEXT       │
+│ amount INTEGER          │
+│ payment_method          │
+│ description             │
+│ note                    │
+│ created_at              │
+│ updated_at              │
+│ deleted_at              │
+└─────────────────────────┘
 ```
 
 ---
 
-### 3.3 `expenses`
+# Tables
 
-Stores individual expense records.
+## 1. USERS
 
-#### Table Structure
+Stores application users.
 
-| Column           | Type      | Constraints | Description                                     |
-| ---------------- | --------- | ----------- | ----------------------------------------------- |
-| `expense_id`     | Integer   | Primary Key | Unique identifier for the expense               |
-| `user_id`        | Integer   | Foreign Key | User who recorded the expense                   |
-| `category_id`    | Integer   | Foreign Key | Category used to classify the expense           |
-| `expense_date`   | Date      | Not Null    | Date on which the expense occurred              |
-| `amount`         | Decimal   | Not Null    | Monetary value of the expense                   |
-| `payment_method` | Varchar   | Nullable*   | Method used to make the payment                 |
-| `description`    | Varchar   | Nullable    | Optional description of the expense             |
-| `note`           | Varchar   | Nullable    | Optional additional note                        |
-| `created_at`     | Timestamp | Not Null    | Timestamp when the expense was created          |
-| `updated_at`     | Timestamp | Not Null    | Timestamp when the expense was last updated     |
-| `deleted_at`     | Timestamp | Nullable    | Timestamp for soft deletion; `NULL` when active |
+### Columns
 
-> **Note:** `payment_method` is currently nullable according to the schema design and is marked as a field that may become mandatory in a future version.
+| Column       | Type      | Constraint | Description                         |
+| ------------ | --------- | ---------- | ----------------------------------- |
+| `user_id`    | TEXT      | PK         | Unique identifier for the user      |
+| `username`   | TEXT      | NOT NULL   | User's display name                 |
+| `created_at` | TEXT      | NOT NULL   | Timestamp when the user was created |
 
-#### Responsibilities
+### SQL
 
-Each expense:
+```sql
 
-* Belongs to one user.
-* Is classified under one category.
-* Contains an amount and expense date.
-* May optionally contain payment method, description, and notes.
-* Supports soft deletion through `deleted_at`.
+CREATE TABLE users (
+    user_id TEXT PRIMARY KEY,
+    username TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 
----
-
-### 3.4 `monthly_incomes`
-
-Stores monthly income records for users.
-
-#### Table Structure
-
-| Column         | Type      | Constraints | Description                                |
-| -------------- | --------- | ----------- | ------------------------------------------ |
-| `income_id`    | Integer   | Primary Key | Unique identifier for the income record    |
-| `user_id`      | Integer   | Foreign Key | User associated with the income            |
-| `income_month` | Date      | Not Null    | Month associated with the income           |
-| `amount`       | Decimal   | Not Null    | Income amount                              |
-| `source`       | Varchar   | Nullable    | Source of the income                       |
-| `note`         | Varchar   | Nullable    | Optional note                              |
-| `created_at`   | Timestamp | Not Null    | Timestamp when the record was created      |
-| `updated_at`   | Timestamp | Not Null    | Timestamp when the record was last updated |
-
-#### Responsibilities
-
-The `monthly_incomes` table represents income recorded on a monthly basis.
-
-Each income record belongs to one user.
-
----
-
-## 4. Relationships
-
-### 4.1 User → Monthly Income
-
-```text
-users (1) ──────────── (N) monthly_incomes
-```
-
-A user can have multiple monthly income records.
-
-**Foreign Key:**
-
-```text
-monthly_incomes.user_id → users.user_id
 ```
 
 ---
 
-### 4.2 User → Expenses
+## 2. CATEGORIES
 
-```text
-users (1) ──────────── (N) expenses
+Stores expense categories.
+
+Categories can either be predefined by the application (`is_system = 1`) or created by a user (`is_system = 0`).
+
+### Columns
+
+| Column        | Type      | Constraint           | Description                                      |
+| ------------- | --------- | -------------------- | ------------------------------------------------ |
+| `category_id` | TEXT      | PK                   | Unique category identifier                       |
+| `name`        | TEXT      | NOT NULL             | Category name                                    |
+| `description` | TEXT      | NULL                 | Optional category description                    |
+| `is_system`   | INTEGER   | NOT NULL             | Indicates whether the category is system-defined |
+| `created_by`  | TEXT      | FK → `users.user_id` | User who created the category                    |
+| `created_at`  |  TEXT     | NOT NULL             | Category creation timestamp                   |
+| `updated_at`  |  TEXT     | NOT NULL             | Last update timestamp                            |
+| `deleted_at`  |  TEXT       | NULL                 | Soft-delete timestamp                            |
+
+### SQL
+
+```sql
+
+CREATE TABLE categories (
+    category_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT,
+    is_system INTEGER NOT NULL DEFAULT 0
+        CHECK (is_system IN (0, 1)),
+    created_by TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+
+    FOREIGN KEY (created_by)
+        REFERENCES users(user_id)
+);
+
 ```
 
-A user can record multiple expenses.
+### Notes
 
-**Foreign Key:**
+* `is_system = 1` → predefined/system category.
+* `is_system = 0` → user-created category.
+* `deleted_at IS NULL` → active category.
+* `deleted_at IS NOT NULL` → deleted category.
+* System categories may have `created_by = NULL`.
+
+---
+
+## 3. MONTHLY_INCOMES
+
+Stores income records associated with a user.
+
+Each income record represents income received for a particular month.
+
+Monthly income is optional. A month without recorded income has no corresponding row in monthly_incomes. If an income record exists, its amount must be positive. Each user can have at most one monthly income total per month.
+
+### Columns
+
+| Column         | Type      | Constraint           | Description                        |
+| -------------- | --------- | -------------------- | ---------------------------------- |
+| `income_id`    | TEXT      | PK                   | Unique income identifier           |
+| `user_id`      | TEXT      | FK → `users.user_id` | User associated with the income    |
+| `income_month` | TEXT      | NOT NULL             | Month associated with the income   |
+| `amount`       | INTEGER   | NOT NULL             | Income amount stored as an integer |
+| `source`       | TEXT      | NULL                 | Income source                      |
+| `note`         | TEXT      | NULL                 | Optional note                      |
+| `created_at`   |  TEXT     | NOT NULL             | Record creation timestamp          |
+| `updated_at`   |  TEXT     | NOT NULL             | Last update timestamp              |
+
+### SQL
+
+```sql
+
+
+CREATE TABLE monthly_incomes (
+    income_id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    income_month TEXT NOT NULL
+        CHECK (
+            length(income_month) = 7
+            AND income_month GLOB
+                '[0-9][0-9][0-9][0-9]-[0-9][0-9]'
+            AND substr(income_month, 6, 2)
+                BETWEEN '01' AND '12'
+        ),
+    amount INTEGER NOT NULL CHECK (amount > 0),
+    source TEXT,
+    note TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+
+    FOREIGN KEY (user_id)
+        REFERENCES users(user_id),
+
+    UNIQUE (user_id, income_month)
+);
+
+```
+
+### Notes
+
+`income_month` should use a consistent format:
 
 ```text
-expenses.user_id → users.user_id
+YYYY-MM
+```
+
+Example:
+
+```text
+2026-08
+```
+
+This makes monthly filtering and aggregation straightforward.
+
+---
+
+## 4. EXPENSES
+
+Stores individual expense transactions.
+
+Each expense belongs to a user and a category.
+
+### Columns
+
+| Column           | Type      | Constraint                    | Description                          |
+| ---------------- | --------- | ----------------------------- | ------------------------------------ |
+| `expense_id`     | TEXT      | PK                            | Unique expense identifier            |
+| `user_id`        | TEXT      | FK → `users.user_id`          | User who recorded the expense        |
+| `category_id`    | TEXT      | FK → `categories.category_id` | Category associated with the expense |
+| `expense_date`   | DATE      | NOT NULL                      | Date when the expense occurred       |
+| `amount`         | INTEGER   | NOT NULL                      | Expense amount stored as an integer  |
+| `payment_method` | TEXT      | NULL                          | Method used for payment              |
+| `description`    | TEXT      | NULL                          | Short description of the expense     |
+| `note`           | TEXT      | NULL                          | Optional additional note             |
+| `created_at`     |  TEXT       | NOT NULL                      | Record creation timestamp            |
+| `updated_at`     |  TEXT       | NOT NULL                      | Last update timestamp                |
+| `deleted_at`     |  TEXT       | NULL                          | Soft-delete timestamp                |
+
+### SQL
+
+```sql
+
+CREATE TABLE expenses (
+    expense_id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    category_id TEXT NOT NULL,
+    expense_date TEXT NOT NULL
+        CHECK (
+            length(expense_date) = 10
+            AND expense_date GLOB
+                '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+        ),
+    amount INTEGER NOT NULL CHECK (amount > 0),
+    payment_method TEXT,
+    description TEXT,
+    note TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+
+    FOREIGN KEY (user_id)
+        REFERENCES users(user_id),
+
+    FOREIGN KEY (category_id)
+        REFERENCES categories(category_id)
+);
+
 ```
 
 ---
 
-### 4.3 User → Categories
+# Relationships
+
+## USERS → CATEGORIES
+
+**Relationship:** One-to-Many
 
 ```text
-users (1) ──────────── (N) categories
+USER
+  │
+  └───< CATEGORIES
 ```
 
-A user can create/own multiple categories.
+A user can create multiple categories.
 
-**Foreign Key:**
+`categories.created_by` references `users.user_id`.
 
-```text
-categories.created_by → users.user_id
-```
-
-`created_by` is nullable because system categories are not created by an individual user.
+System-defined categories can have a `NULL` `created_by`.
 
 ---
 
-### 4.4 Category → Expenses
+## USERS → MONTHLY_INCOMES
+
+
+**Relationship:** One-to-Many
+
+A user can have zero or more monthly income records.
+
+Each record represents the user's total income for one month. A user can have at most one income record per month.
+
+`monthly_incomes.user_id` references `users.user_id`.
+
+A month without recorded income has no corresponding row in `monthly_incomes`.
+
+---
+
+## USERS → EXPENSES
+
+**Relationship:** One-to-Many
 
 ```text
-categories (1) ─────── (N) expenses
+USER
+  │
+  └───< EXPENSES
+```
+
+A user can have multiple expense records.
+
+`expenses.user_id` references `users.user_id`.
+
+---
+
+## CATEGORIES → EXPENSES
+
+**Relationship:** One-to-Many
+
+```text
+CATEGORY
+   │
+   └───< EXPENSES
 ```
 
 A category can be associated with multiple expenses.
 
-Each expense belongs to a category.
+Each expense belongs to one category.
 
-**Foreign Key:**
+`expenses.category_id` references `categories.category_id`.
+
+---
+
+# Data Type Conventions
+
+## IDs
+
+All primary keys use `TEXT`.
+
+Example:
 
 ```text
-expenses.category_id → categories.category_id
+user_id      → "usr_..."
+category_id  → "cat_..."
+income_id    → "inc_..."
+expense_id   → "exp_..."
+```
+
+Using text IDs keeps the database independent of SQLite auto-increment behavior and makes future synchronization with Firebase/Firestore easier.
+
+---
+
+
+## Monetary Values
+
+Sanchay V1 supports Indian Rupees (INR) only.
+
+All monetary values are stored as INTEGER in paise
+to avoid floating-point precision issues.
+
+Example:
+
+₹100.50 → 10050 paise
+
+The application layer is responsible for formatting
+stored values as INR when displaying amounts.
+
+Multi-currency support and currency selection are
+out of scope for V1. Currency localization can be
+introduced in a future release.
+
+---
+
+## Dates
+
+### Expense Date
+
+Stored as:
+
+```text
+YYYY-MM-DD
+```
+
+Example:
+
+```text
+2026-08-19
+```
+
+### Income Month
+
+Stored as:
+
+```text
+YYYY-MM
+```
+
+Example:
+
+```text
+2026-08
 ```
 
 ---
 
-## 5. Entity Relationship Summary
+
+## Timestamps
+
+The `created_at`, `updated_at`, and `deleted_at` columns represent timestamps.
+
+All timestamps are stored as `TEXT` in UTC using the following format:
 
 ```text
-                         ┌─────────────────┐
-                         │      users      │
-                         ├─────────────────┤
-                         │ PK user_id      │
-                         │ UK username     │
-                         │ created_at      │
-                         └────────┬────────┘
-                                  │
-                    ┌─────────────┼──────────────┐
-                    │             │              │
-                    │ 1:N         │ 1:N          │ 1:N
-                    ▼             ▼              ▼
-          ┌────────────────┐  ┌────────────┐  ┌─────────────────┐
-          │ monthly_       │  │ categories │  │    expenses     │
-          │ incomes        │  ├────────────┤  ├─────────────────┤
-          ├────────────────┤  │ PK category│  │ PK expense_id   │
-          │ PK income_id   │  │    _id     │  │ FK user_id      │
-          │ FK user_id     │  │ FK created │  │ FK category_id  │
-          │ income_month   │  │    _by     │  │ expense_date    │
-          │ amount         │  │ name       │  │ amount          │
-          │ source         │  │ is_system  │  │ payment_method  │
-          │ note           │  │ ...        │  │ ...             │
-          │ created_at     │  └──────┬─────┘  └────────┬────────┘
-          │ updated_at     │         │                 │
-          └────────────────┘         │ 1:N             │
-                                     └─────────────────┘
+YYYY-MM-DDTHH:MM:SSZ
 ```
 
-For the complete visual representation, refer to [`schema-diagram.png`](./schema-diagram.png).
-
----
-
-## 6. Controlled Values
-
-### `categories.is_system`
-
-| Value   | Meaning                  |
-| ------- | ------------------------ |
-| `true`  | Built-in/system category |
-| `false` | User-created category    |
-
-### `categories.created_by`
-
-| Value     | Meaning                                |
-| --------- | -------------------------------------- |
-| `NULL`    | System category                        |
-| `user_id` | Category created by the specified user |
-
-### `expenses.deleted_at` / `categories.deleted_at`
-
-| Value     | Meaning                      |
-| --------- | ---------------------------- |
-| `NULL`    | Record is active             |
-| Timestamp | Record has been soft-deleted |
-
----
-
-## 7. Data Ownership
-
-User-owned financial data is associated with the owning user through `user_id`.
-
-The ownership model is:
+Example:
 
 ```text
-User
- │
- ├── Monthly Income
- │
- ├── Expense
- │     └── Category
- │
- └── User-created Category
+2026-08-19T09:30:00Z
 ```
 
-This structure allows application-level access control to restrict financial records to their respective users.
+- `created_at`: When the record was created.
+- `updated_at`: When the record was last updated.
+- `deleted_at`: When the record was soft-deleted; `NULL` means the record has not been deleted.
+
+The application layer is responsible for generating and parsing timestamps consistently.
+
 
 ---
 
-## 8. Soft Deletion
+# Soft Deletion
 
-The schema uses soft deletion for categories and expenses.
+The following tables support soft deletion:
 
-Instead of permanently removing a record:
+* `categories`
+* `expenses`
+
+Instead of physically deleting a record:
 
 ```text
 deleted_at = current timestamp
 ```
 
-is stored.
+Active records:
 
-An active record has:
-
-```text
-deleted_at = NULL
+```sql
+WHERE deleted_at IS NULL
 ```
 
-Application queries should generally exclude records where `deleted_at` is not `NULL` unless deleted records are explicitly required.
+Deleted records:
 
----
-
-## 9. Schema Design Considerations
-
-### Monetary Values
-
-Financial amounts are represented using the `Decimal` data type rather than floating-point values to avoid floating-point precision issues when storing monetary values.
-
-### Timestamps
-
-`created_at` and `updated_at` provide audit information and allow records to be tracked over time.
-
-### Nullable Fields
-
-Optional user-provided information such as `source`, `note`, `description`, and `payment_method` is represented using nullable fields.
-
-### Category Extensibility
-
-The category model supports both:
-
-* Application-defined system categories
-* User-created custom categories
-
-This allows the default category set to evolve while still supporting user customization.
-
----
-
-## 10. Schema Evolution
-
-This document represents the current database schema version.
-
-Any structural database changes should be reflected in:
-
-1. The database schema diagram
-2. This `schema.md` document
-3. Corresponding Dart domain entities/models
-4. Repository/data-source implementations
-5. Database migration or deployment configuration, where applicable
-
-Schema changes should be reviewed before being introduced to production data.
-
----
-
-## 11. Source of Truth
-
-The following artifacts together document the database design:
-
-```text
-docs/database/
-├── schema.md              # Written schema documentation
-├── schema-diagram.png     # Visual database schema
-└── schema.drawio          # Editable diagram source
+```sql
+WHERE deleted_at IS NOT NULL
 ```
 
-`schema.md` documents the database contract, while the diagram provides a visual representation of the relationships between entities.
+This approach preserves historical data and makes future synchronization easier.
+
+---
+
+
+# SQLite Considerations
+
+SQLite does not have dedicated `DATE` and `TIMESTAMP` storage classes.
+
+Sanchay stores dates and timestamps as `TEXT` using the formats defined in this document.
+
+- Expense dates use `YYYY-MM-DD`.
+- Income months use `YYYY-MM`.
+- Timestamps use UTC in `YYYY-MM-DDTHH:MM:SSZ` format.
+
+For boolean values such as `is_system`, SQLite uses `INTEGER`:
+
+```text
+0 = false
+1 = true
+```
+
+Foreign-key enforcement must be enabled for each database connection:
+
+```sql
+PRAGMA foreign_keys = ON;
+```
+
+All monetary values are stored as integer paise. For example, ₹100.50 is stored as `10050`.
+
+---
+
+# Recommended Indexes
+
+Indexes should be added to columns frequently used for filtering and relationships.
+
+```sql
+
+CREATE INDEX idx_categories_created_by
+ON categories(created_by);
+
+CREATE INDEX idx_expenses_user_id
+ON expenses(user_id);
+
+CREATE INDEX idx_expenses_category_id
+ON expenses(category_id);
+
+CREATE INDEX idx_expenses_date
+ON expenses(user_id, expense_date);
+
+```
+
+For active records, queries can additionally filter using:
+
+```sql
+deleted_at IS NULL
+```
+
+---
+
+# Schema Design Decisions
+
+| Decision          | Choice                    | Reason                                        |
+| ----------------- | ------------------------- | --------------------------------------------- |
+| Database          | SQLite                    | Simple local-first V1 implementation          |
+| Primary Keys      | TEXT                      | Avoid dependency on SQLite auto-increment IDs |
+| Money             | INTEGER in paise          | Avoid floating-point precision issues; V1 supports INR only |
+| Income Period     | `YYYY-MM` TEXT            | Simple monthly aggregation                    |
+| Expense Date      | `YYYY-MM-DD`              | Simple date filtering                         |
+| Timestamps        | UTC `TEXT`                | SQLite-compatible and easy to serialize       |
+| Category Deletion | Soft delete               | Preserve historical expense references        |
+| Expense Deletion  | Soft delete               | Preserve transaction history                  |
+| System Categories | `is_system` flag          | Distinguish predefined and user categories    |
+| Foreign Keys      | Enabled                   | Maintain relational integrity                 |
+
+---
+
+# Future Firebase Migration
+
+The V1 schema is intentionally structured so that it can later be mapped to Firebase/Firestore.
+
+The logical entities are:
+
+```text
+users
+categories
+monthly_incomes
+expenses
+```
+
+The SQLite relationships can later be represented using document references or IDs in Firestore.
+
+For example:
+
+```text
+users/{userId}
+categories/{categoryId}
+monthly_incomes/{incomeId}
+expenses/{expenseId}
+```
+
+The use of stable `TEXT` IDs and explicit `user_id` references helps keep the application/domain layer independent from the underlying database implementation.
+
+The migration from SQLite to Firebase should therefore primarily affect the **data layer/repository implementation**, rather than the application's domain and presentation layers.
+
+---
+
+# Schema Versioning
+
+Database schema changes should be versioned through SQLite migrations.
+
+Example:
+
+```text
+v1 → Initial schema
+v2 → Add payment method options
+v3 → Add recurring expenses
+...
+```
+
+Schema migrations should be handled separately from the domain models so future database changes do not require unnecessary changes throughout the application.
