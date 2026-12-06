@@ -44,7 +44,7 @@ The database is designed around a user-centric financial tracking model:
 │ created_at      │   │ note               │
 │ updated_at      │   │ created_at         │
 │ deleted_at      │   │ updated_at         │
-└────────┬────────┘   └────────────────────┘
+└────────┬────────┘   └────────────────────┘ 
          │
          ▼
 ┌─────────────────────────┐
