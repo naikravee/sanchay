@@ -69,3 +69,22 @@
 //     });
 //   }
 // }
+
+
+import 'entities/expense_entity.dart';
+
+abstract interface class ExpenseRepository {
+  Future<void> addExpense(ExpenseEntity expense);
+
+  Future<List<ExpenseEntity>> getExpenses();
+
+  Future<void> updateExpense(ExpenseEntity expense);
+
+  Future<void> deleteExpense(String expenseId);
+
+  Future<List<ExpenseEntity>> getExpensesForDateRange({
+  required String userId,
+  required DateTime startDate,
+  required DateTime endDate,
+});
+}
