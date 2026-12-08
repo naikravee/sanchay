@@ -5,17 +5,17 @@ import 'app/router/app_router.dart';
 import 'app/theme/app_theme.dart';
 import 'core/database/app_database.dart';
 import 'core/database/database_initializer.dart';
+import 'core/di/service_locator.dart';
 
-late final AppDatabase appDatabase;
-
-void main() async {
-
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  appDatabase = AppDatabase();
+  final database = AppDatabase();
 
-  final databaseInitializer = DatabaseInitializer(appDatabase);
+  final databaseInitializer = DatabaseInitializer(database);
   await databaseInitializer.initialize();
+
+  setupDependencies(database);
 
   runApp(const SanchayApp());
 }
