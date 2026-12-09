@@ -37,7 +37,7 @@ This project is being built with an emphasis on practical software engineering:
 |---|---|
 | Framework | Flutter |
 | Language | Dart |
-| State management | BLoC / Cubit |
+| State management | BLoC(flutter_bloc) |
 | Local Database | SQLite, Drift |
 | Dependency injection | GetIt |
 | Navigation | go_router |
@@ -98,7 +98,7 @@ Domain repository contracts are independent of their Drift-based data implementa
 - [x] Flutter project foundation and theme setup.
 - [x] Local SQLite database integration using Drift.
 - [x] Database table definitions and constraints.
-- [x] Automatic local user initialization.
+- [x] First-launch username onboarding with local user persistence.
 - [x] Default category seeding.
 - [x] Category repository with CRUD operations and soft deletion.
 - [x] Expense repository with CRUD operations, date filtering, and soft deletion.
@@ -108,7 +108,7 @@ Domain repository contracts are independent of their Drift-based data implementa
 
 ### Remaining for V1
 
-- [ ] Complete user-facing expense management screens.
+- [ ] Implement user-facing expense creation, editing, and deletion screens.
 - [ ] Dashboard UI and navigation integration.
 - [ ] Transaction history UI.
 - [ ] Insights and budget presentation.
