@@ -18,7 +18,7 @@ void main() {
     await database.close();
   });
 
-  test('initializes user and default categories without duplicates',
+  test('initializes default categories without creating duplicate entries',
       () async {
     await initializer.initialize();
     await initializer.initialize();
@@ -26,7 +26,7 @@ void main() {
     final users = await database.select(database.users).get();
     final categories = await database.select(database.categories).get();
 
-    expect(users.length, 1);
+    expect(users, isEmpty);
     expect(categories.length, 8);
   });
 }

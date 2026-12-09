@@ -40,6 +40,7 @@ dependencies:
   path: ^1.9.1
   get_it: ^9.3.0
   flutter_bloc: ^9.1.2
+  sqlite3_flutter_libs: 0.5.42
 
 dev_dependencies:
   flutter_test:

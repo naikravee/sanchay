@@ -1,6 +1,4 @@
 
-import 'dart:math';
-
 import 'package:drift/drift.dart';
 
 import 'app_database.dart';
@@ -12,33 +10,8 @@ class DatabaseInitializer {
 
   Future<void> initialize() async {
     await database.transaction(() async {
-      final existingUser = await database
-          .select(database.users)
-          .getSingleOrNull();
-
-      if (existingUser == null) {
-        await _createLocalUser();
-      }
-
       await _seedDefaultCategories();
     });
-  }
-
-  Future<void> _createLocalUser() async {
-    final random = Random.secure();
-
-    final id = List.generate(
-      16,
-      (_) => random.nextInt(16).toRadixString(16),
-    ).join();
-
-    await database.into(database.users).insert(
-      UsersCompanion.insert(
-        userId: 'usr_$id',
-        username: 'Sanchay User',
-        createdAt: _currentTimestamp(),
-      ),
-    );
   }
 
   Future<void> _seedDefaultCategories() async {

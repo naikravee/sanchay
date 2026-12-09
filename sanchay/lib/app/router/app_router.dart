@@ -1,8 +1,11 @@
-
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sanchay/app/app-home/app_home.dart';
 
-
+import '../../core/di/service_locator.dart';
+import '../../features/Login/presentation/bloc/user_bloc.dart';
+import '../../features/Login/presentation/bloc/user_event.dart';
+import '../../features/Login/presentation/pages/user_gate_screen.dart';
+import '../app-home/app_home.dart';
 import 'route_names.dart';
 import 'route_paths.dart';
 
@@ -15,6 +18,18 @@ class AppRouter {
       GoRoute(
         path: RoutePaths.home,
         name: RouteNames.home,
+        builder: (context, state) {
+          return BlocProvider(
+            create: (_) => getIt<UserBloc>()..add(
+                  const CheckUserStatus(),
+                ),
+            child: const UserGateScreen(),
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.dashboard,
+        name: RouteNames.dashboard,
         builder: (context, state) => const AppHome(),
       ),
     ],

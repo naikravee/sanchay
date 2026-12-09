@@ -10,14 +10,27 @@ import 'core/di/service_locator.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  debugPrint('SANCHAY: Starting database');
+
   final database = AppDatabase();
 
-  final databaseInitializer = DatabaseInitializer(database);
-  await databaseInitializer.initialize();
+  try {
+    final databaseInitializer = DatabaseInitializer(database);
 
-  setupDependencies(database);
+    debugPrint('SANCHAY: Initializing database');
+    await databaseInitializer.initialize();
+    debugPrint('SANCHAY: Database initialized');
 
-  runApp(const SanchayApp());
+    setupDependencies(database);
+    debugPrint('SANCHAY: Dependencies registered');
+
+    runApp(const SanchayApp());
+    debugPrint('SANCHAY: runApp completed');
+  } catch (e, stackTrace) {
+    debugPrint('SANCHAY STARTUP ERROR: $e');
+    debugPrintStack(stackTrace: stackTrace);
+    rethrow;
+  }
 }
 
 class SanchayApp extends StatelessWidget {

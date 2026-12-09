@@ -1,4 +1,3 @@
-
 import 'package:get_it/get_it.dart';
 
 import '../database/app_database.dart';
@@ -7,11 +6,13 @@ import '../database/app_database.dart';
 import '../../features/Expenses/domain/repositories/category_repository.dart';
 import '../../features/Expenses/domain/expense_repo.dart';
 import '../../features/Income/domain/repositories/monthly_income_repository.dart';
+import '../../features/Login/domain/repositories/user_repository.dart';
 
 // Repository implementations
 import '../../features/Expenses/data/repositories/category_repository_impl.dart';
 import '../../features/Expenses/data/repositories/expense_repository_impl.dart';
 import '../../features/Income/data/repositories/monthly_income_repository_impl.dart';
+import '../../features/Login/data/repositories/user_repository_impl.dart';
 
 // Expense use cases
 import '../../features/Expenses/domain/usecases/add_expense_usecase.dart';
@@ -30,8 +31,13 @@ import '../../features/Income/domain/usecases/get_monthly_income_usecase.dart';
 import '../../features/Income/domain/usecases/save_monthly_income_usecase.dart';
 import '../../features/Income/domain/usecases/delete_monthly_income_usecase.dart';
 
+// User use cases
+import '../../features/Login/domain/usecases/get_current_user_usecase.dart';
+import '../../features/Login/domain/usecases/create_user_usecase.dart';
+
 // BLoC
 import '../../features/Expenses/presentation/bloc/expense_bloc.dart';
+import '../../features/Login/presentation/bloc/user_bloc.dart';
 
 final getIt = GetIt.instance;
 
@@ -52,31 +58,25 @@ void setupDependencies(AppDatabase database) {
     () => MonthlyIncomeRepositoryImpl(getIt<AppDatabase>()),
   );
 
+  getIt.registerLazySingleton<UserRepository>(
+    () => UserRepositoryImpl(getIt<AppDatabase>()),
+  );
+
   // Expense use cases
-  getIt.registerFactory(
-    () => AddExpenseUseCase(getIt<ExpenseRepository>()),
-  );
+  getIt.registerFactory(() => AddExpenseUseCase(getIt<ExpenseRepository>()));
 
-  getIt.registerFactory(
-    () => UpdateExpenseUseCase(getIt<ExpenseRepository>()),
-  );
+  getIt.registerFactory(() => UpdateExpenseUseCase(getIt<ExpenseRepository>()));
 
-  getIt.registerFactory(
-    () => DeleteExpenseUseCase(getIt<ExpenseRepository>()),
-  );
+  getIt.registerFactory(() => DeleteExpenseUseCase(getIt<ExpenseRepository>()));
 
-  getIt.registerFactory(
-    () => GetExpensesUseCase(getIt<ExpenseRepository>()),
-  );
+  getIt.registerFactory(() => GetExpensesUseCase(getIt<ExpenseRepository>()));
 
   // Category use cases
   getIt.registerFactory(
     () => GetCategoriesUseCase(getIt<CategoryRepository>()),
   );
 
-  getIt.registerFactory(
-    () => AddCategoryUseCase(getIt<CategoryRepository>()),
-  );
+  getIt.registerFactory(() => AddCategoryUseCase(getIt<CategoryRepository>()));
 
   getIt.registerFactory(
     () => UpdateCategoryUseCase(getIt<CategoryRepository>()),
@@ -99,13 +99,26 @@ void setupDependencies(AppDatabase database) {
     () => DeleteMonthlyIncomeUseCase(getIt<MonthlyIncomeRepository>()),
   );
 
-    // Expense BLoC
+  // User use cases
+  getIt.registerFactory(() => GetCurrentUserUseCase(getIt<UserRepository>()));
+
+  getIt.registerFactory(() => CreateUserUseCase(getIt<UserRepository>()));
+
+  // Expense BLoC
   getIt.registerFactory(
     () => ExpenseBloc(
       addExpenseUseCase: getIt<AddExpenseUseCase>(),
       updateExpenseUseCase: getIt<UpdateExpenseUseCase>(),
       deleteExpenseUseCase: getIt<DeleteExpenseUseCase>(),
       getExpensesUseCase: getIt<GetExpensesUseCase>(),
+    ),
+  );
+
+  // User BLoC
+  getIt.registerFactory(
+    () => UserBloc(
+      getCurrentUserUseCase: getIt<GetCurrentUserUseCase>(),
+      createUserUseCase: getIt<CreateUserUseCase>(),
     ),
   );
 }
