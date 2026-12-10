@@ -35,9 +35,13 @@ import '../../features/Income/domain/usecases/delete_monthly_income_usecase.dart
 import '../../features/Login/domain/usecases/get_current_user_usecase.dart';
 import '../../features/Login/domain/usecases/create_user_usecase.dart';
 
+// Dashboard use case
+import '../../features/Dashboard/domain/usecases/dashboard_summary_usecase.dart';
+
 // BLoC
 import '../../features/Expenses/presentation/bloc/expense_bloc.dart';
 import '../../features/Login/presentation/bloc/user_bloc.dart';
+import '../../features/Dashboard/presentation/bloc/dashboard_bloc.dart';
 
 final getIt = GetIt.instance;
 
@@ -74,6 +78,11 @@ void setupDependencies(AppDatabase database) {
   // Category use cases
   getIt.registerFactory(
     () => GetCategoriesUseCase(getIt<CategoryRepository>()),
+  );
+
+  // Dashboard use case
+  getIt.registerFactory(
+    () => GetDashboardSummaryUseCase(getIt<ExpenseRepository>()),
   );
 
   getIt.registerFactory(() => AddCategoryUseCase(getIt<CategoryRepository>()));
@@ -119,6 +128,15 @@ void setupDependencies(AppDatabase database) {
     () => UserBloc(
       getCurrentUserUseCase: getIt<GetCurrentUserUseCase>(),
       createUserUseCase: getIt<CreateUserUseCase>(),
+    ),
+  );
+
+  // Dashboard BLoC
+  getIt.registerFactory(
+    () => DashboardBloc(
+      getCurrentUserUseCase: getIt<GetCurrentUserUseCase>(),
+      getDashboardSummaryUseCase: getIt<GetDashboardSummaryUseCase>(),
+      getCategoriesUseCase: getIt<GetCategoriesUseCase>(),
     ),
   );
 }

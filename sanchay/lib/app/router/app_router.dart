@@ -5,6 +5,8 @@ import '../../core/di/service_locator.dart';
 import '../../features/Login/presentation/bloc/user_bloc.dart';
 import '../../features/Login/presentation/bloc/user_event.dart';
 import '../../features/Login/presentation/pages/user_gate_screen.dart';
+import '../../features/Expenses/presentation/pages/add_expense_screen.dart';
+import '../../features/Expenses/presentation/pages/transactions_screen.dart';
 import '../app-home/app_home.dart';
 import 'route_names.dart';
 import 'route_paths.dart';
@@ -20,9 +22,7 @@ class AppRouter {
         name: RouteNames.home,
         builder: (context, state) {
           return BlocProvider(
-            create: (_) => getIt<UserBloc>()..add(
-                  const CheckUserStatus(),
-                ),
+            create: (_) => getIt<UserBloc>()..add(const CheckUserStatus()),
             child: const UserGateScreen(),
           );
         },
@@ -31,6 +31,16 @@ class AppRouter {
         path: RoutePaths.dashboard,
         name: RouteNames.dashboard,
         builder: (context, state) => const AppHome(),
+      ),
+      GoRoute(
+        path: RoutePaths.addExpense,
+        name: RouteNames.addExpense,
+        builder: (context, state) => const AddExpenseScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.transactions,
+        name: RouteNames.transactions,
+        builder: (context, state) => const TransactionsScreen(),
       ),
     ],
   );
