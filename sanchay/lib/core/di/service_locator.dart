@@ -42,6 +42,7 @@ import '../../features/Dashboard/domain/usecases/dashboard_summary_usecase.dart'
 import '../../features/Expenses/presentation/bloc/expense_bloc.dart';
 import '../../features/Login/presentation/bloc/user_bloc.dart';
 import '../../features/Dashboard/presentation/bloc/dashboard_bloc.dart';
+import '../../features/Income/presentation/bloc/monthly_income_bloc.dart';
 
 final getIt = GetIt.instance;
 
@@ -137,6 +138,15 @@ void setupDependencies(AppDatabase database) {
       getCurrentUserUseCase: getIt<GetCurrentUserUseCase>(),
       getDashboardSummaryUseCase: getIt<GetDashboardSummaryUseCase>(),
       getCategoriesUseCase: getIt<GetCategoriesUseCase>(),
+    ),
+  );
+
+  // Monthly Income BLoC
+  getIt.registerFactory<MonthlyIncomeBloc>(
+    () => MonthlyIncomeBloc(
+      getMonthlyIncomeUseCase: getIt<GetMonthlyIncomeUseCase>(),
+      saveMonthlyIncomeUseCase: getIt<SaveMonthlyIncomeUseCase>(),
+      deleteMonthlyIncomeUseCase: getIt<DeleteMonthlyIncomeUseCase>(),
     ),
   );
 }

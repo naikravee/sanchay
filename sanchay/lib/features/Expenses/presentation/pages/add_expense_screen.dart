@@ -1,4 +1,3 @@
-
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -15,19 +14,23 @@ import '../bloc/expense_event.dart';
 import '../bloc/expense_state.dart';
 
 class AddExpenseScreen extends StatelessWidget {
-  const AddExpenseScreen({super.key});
+  final ExpenseEntity? expense;
+
+  const AddExpenseScreen({super.key, this.expense});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => getIt<ExpenseBloc>(),
-      child: const _AddExpenseView(),
+      child: _AddExpenseView(expense: expense),
     );
   }
 }
 
 class _AddExpenseView extends StatefulWidget {
-  const _AddExpenseView();
+  final ExpenseEntity? expense;
+
+  const _AddExpenseView({this.expense});
 
   @override
   State<_AddExpenseView> createState() => _AddExpenseViewState();
@@ -36,6 +39,7 @@ class _AddExpenseView extends StatefulWidget {
 class _AddExpenseViewState extends State<_AddExpenseView> {
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
+  bool get _isEditing => widget.expense != null;
 
   final List<String> _paymentMethods = [
     'Cash',
@@ -58,6 +62,17 @@ class _AddExpenseViewState extends State<_AddExpenseView> {
   @override
   void initState() {
     super.initState();
+
+    final expense = widget.expense;
+
+    if (expense != null) {
+      _amountController.text = (expense.amount / 100).toStringAsFixed(2);
+      _noteController.text = expense.note ?? '';
+      _selectedCategoryId = expense.categoryId;
+      _selectedPaymentMethod = expense.paymentMethod;
+      _selectedDate = expense.expenseDate;
+    }
+
     _loadInitialData();
   }
 
@@ -98,9 +113,7 @@ class _AddExpenseViewState extends State<_AddExpenseView> {
 
     if (rupees == null) return null;
 
-    final paise = parts.length == 2
-        ? int.parse(parts[1].padRight(2, '0'))
-        : 0;
+    final paise = parts.length == 2 ? int.parse(parts[1].padRight(2, '0')) : 0;
 
     return (rupees * 100) + paise;
   }
@@ -146,26 +159,34 @@ class _AddExpenseViewState extends State<_AddExpenseView> {
       return;
     }
 
+    final existingExpense = widget.expense;
+
     final expense = ExpenseEntity(
-      expenseId: _generateExpenseId(),
-      userId: _userId!,
+      expenseId: existingExpense?.expenseId ?? _generateExpenseId(),
+      userId: existingExpense?.userId ?? _userId!,
       categoryId: _selectedCategoryId!,
       expenseDate: _selectedDate,
       amount: amount,
       paymentMethod: _selectedPaymentMethod,
+      description: existingExpense?.description,
       note: _noteController.text.trim().isEmpty
           ? null
           : _noteController.text.trim(),
     );
 
     setState(() => _isSaving = true);
-    context.read<ExpenseBloc>().add(AddExpense(expense));
+
+    if (_isEditing) {
+      context.read<ExpenseBloc>().add(UpdateExpense(expense));
+    } else {
+      context.read<ExpenseBloc>().add(AddExpense(expense));
+    }
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -192,9 +213,7 @@ class _AddExpenseViewState extends State<_AddExpenseView> {
       },
       builder: (context, state) {
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Add Expense'),
-          ),
+          appBar: AppBar(title: Text(_isEditing ? 'Edit Expense' : 'Add Expense')),
           body: _isLoading
               ? const Center(child: CircularProgressIndicator())
               : SafeArea(
@@ -241,7 +260,7 @@ class _AddExpenseViewState extends State<_AddExpenseView> {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : const Text('Save Expense'),
+                                : Text(_isEditing ? 'Update Expense' : 'Save Expense'),
                           ),
                         ),
                       ],
@@ -275,15 +294,10 @@ class _AddExpenseViewState extends State<_AddExpenseView> {
           ),
           TextField(
             controller: _amountController,
-            keyboardType: const TextInputType.numberWithOptions(
-              decimal: true,
-            ),
-            style: const TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.w600,
-            ),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w600),
             decoration: const InputDecoration(
-              prefixText: '₹ ',
+              prefixText: '\u{20B9} ',
               hintText: '0.00',
               border: InputBorder.none,
             ),
@@ -296,10 +310,7 @@ class _AddExpenseViewState extends State<_AddExpenseView> {
   Widget _buildSectionTitle(String title) {
     return Text(
       title,
-      style: const TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-      ),
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
     );
   }
 

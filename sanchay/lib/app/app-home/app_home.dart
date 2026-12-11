@@ -74,6 +74,15 @@ class _DashboardView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           FloatingActionButton.small(
+            heroTag: 'monthly-income',
+            tooltip: 'Monthly Income',
+            onPressed: () {
+              context.push(RoutePaths.monthlyIncome);
+            },
+            child: const Icon(Icons.account_balance_wallet_outlined),
+          ),
+          const SizedBox(height: 12),
+          FloatingActionButton.small(
             heroTag: 'transactions',
             tooltip: 'Transactions',
             onPressed: () {

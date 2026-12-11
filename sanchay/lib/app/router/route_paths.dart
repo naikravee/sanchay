@@ -5,4 +5,5 @@ class RoutePaths {
   static const String dashboard = '/dashboard';
   static const String addExpense = '/add-expense';
   static const String transactions = '/transactions';
+  static const String monthlyIncome = '/monthly-income';
 }
