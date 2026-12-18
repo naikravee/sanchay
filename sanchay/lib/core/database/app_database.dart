@@ -9,16 +9,19 @@ import 'tables/users.dart';
 import 'tables/categories.dart';
 import 'tables/monthly_incomes.dart';
 import 'tables/expenses.dart';
+import 'tables/monthly_budgets.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Users, Categories, MonthlyIncomes, Expenses])
+@DriftDatabase(
+  tables: [Users, Categories, MonthlyIncomes, Expenses, MonthlyBudgets],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -27,6 +30,11 @@ class AppDatabase extends _$AppDatabase {
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(monthlyBudgets);
+      }
     },
   );
 }
