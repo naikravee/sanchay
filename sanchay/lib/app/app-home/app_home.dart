@@ -1,23 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../core/di/service_locator.dart';
 import '../../features/Dashboard/presentation/bloc/dashboard_bloc.dart';
 import '../../features/Dashboard/presentation/bloc/dashboard_event.dart';
 import '../../features/Dashboard/presentation/bloc/dashboard_state.dart';
-import 'package:go_router/go_router.dart';
 
-import '../router/route_paths.dart';
 
 class AppHome extends StatelessWidget {
   const AppHome({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => getIt<DashboardBloc>()..add(const LoadDashboard()),
-      child: const _DashboardView(),
-    );
+    return const _DashboardView();
   }
 }
 
@@ -69,51 +63,58 @@ class _DashboardView extends StatelessWidget {
         },
       ),
 
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          FloatingActionButton.small(
-            heroTag: 'monthly-income',
-            tooltip: 'Monthly Income',
-            onPressed: () {
-              context.push(RoutePaths.monthlyIncome);
-            },
-            child: const Icon(Icons.account_balance_wallet_outlined),
-          ),
-          const SizedBox(height: 12),
-          FloatingActionButton.small(
-            heroTag: 'transactions',
-            tooltip: 'Transactions',
-            onPressed: () {
-              context.push(RoutePaths.transactions);
-            },
-            child: const Icon(Icons.receipt_long),
-          ),
-          const SizedBox(height: 12),
-          FloatingActionButton.extended(
-            heroTag: 'add-expense',
-            onPressed: () async {
-              final saved = await context.push<bool>(RoutePaths.addExpense);
+      // floatingActionButton: Column(
+      //   mainAxisSize: MainAxisSize.min,
+      //   crossAxisAlignment: CrossAxisAlignment.end,
+      //   children: [
+      //     FloatingActionButton.small(
+      //       heroTag: 'settings',
+      //       onPressed: () {
+      //         context.push(RoutePaths.settings);
+      //       },
+      //       child: const Icon(Icons.settings_outlined),
+      //     ),
+      //     FloatingActionButton.small(
+      //       heroTag: 'monthly-income',
+      //       tooltip: 'Monthly Income',
+      //       onPressed: () {
+      //         context.push(RoutePaths.monthlyIncome);
+      //       },
+      //       child: const Icon(Icons.account_balance_wallet_outlined),
+      //     ),
+      //     const SizedBox(height: 12),
+      //     FloatingActionButton.small(
+      //       heroTag: 'transactions',
+      //       tooltip: 'Transactions',
+      //       onPressed: () {
+      //         context.push(RoutePaths.transactions);
+      //       },
+      //       child: const Icon(Icons.receipt_long),
+      //     ),
+      //     const SizedBox(height: 12),
+      //     FloatingActionButton.extended(
+      //       heroTag: 'add-expense',
+      //       onPressed: () async {
+      //         final saved = await context.push<bool>(RoutePaths.addExpense);
 
-              if (saved == true && context.mounted) {
-                final bloc = context.read<DashboardBloc>();
-                final currentState = bloc.state;
+      //         if (saved == true && context.mounted) {
+      //           final bloc = context.read<DashboardBloc>();
+      //           final currentState = bloc.state;
 
-                bloc.add(
-                  LoadDashboard(
-                    month: currentState is DashboardLoaded
-                        ? currentState.selectedMonth
-                        : null,
-                  ),
-                );
-              }
-            },
-            icon: const Icon(Icons.add),
-            label: const Text('Add Expense'),
-          ),
-        ],
-      ),
+      //           bloc.add(
+      //             LoadDashboard(
+      //               month: currentState is DashboardLoaded
+      //                   ? currentState.selectedMonth
+      //                   : null,
+      //             ),
+      //           );
+      //         }
+      //       },
+      //       icon: const Icon(Icons.add),
+      //       label: const Text('Add Expense'),
+      //     ),
+      //   ],
+      // ),
     );
   }
 

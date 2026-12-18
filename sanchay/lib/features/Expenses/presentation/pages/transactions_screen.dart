@@ -16,10 +16,7 @@ class TransactionsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => getIt<ExpenseBloc>()..add(const LoadExpenses()),
-      child: const _TransactionsView(),
-    );
+    return const _TransactionsView();
   }
 }
 
